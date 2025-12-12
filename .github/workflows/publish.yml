@@ -46,7 +46,7 @@ jobs:
         tar -czvf ../../Jackett.Binaries.${{ matrix.rid }}.tar.gz .
         
     - name: Upload Release Asset
-      uses: softprops/action-gh-release@v1
+      uses: softprops/action-gh-release@v2
       with:
         files: |
           Jackett.Binaries.${{ matrix.rid }}${{ matrix.ext }}
