@@ -1,0 +1,54 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+jobs:
+  build-release:
+    name: Build Release Assets
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        include:
+          - rid: win-x64
+            os: windows-latest
+            ext: .zip
+          - rid: linux-x64
+            os: ubuntu-latest
+            ext: .tar.gz
+          - rid: osx-x64
+            os: macos-latest
+            ext: .tar.gz
+            
+    steps:
+    - uses: actions/checkout@v4
+    
+    - name: Setup .NET
+      uses: actions/setup-dotnet@v4
+      with:
+        dotnet-version: 9.0.x
+        
+    - name: Publish ${{ matrix.rid }}
+      run: |
+        dotnet publish src/Jackett.Server/Jackett.Server.csproj -c Release -r ${{ matrix.rid }} --self-contained true -o ./publish/${{ matrix.rid }} /p:AssemblyVersion=${{ github.ref_name }} /p:FileVersion=${{ github.ref_name }}
+        
+    - name: Archive Release
+      if: matrix.os == 'windows-latest'
+      run: |
+        Compress-Archive -Path ./publish/${{ matrix.rid }}/* -DestinationPath Jackett.Binaries.${{ matrix.rid }}.zip
+    
+    - name: Archive Release (Unix)
+      if: matrix.os != 'windows-latest'
+      run: |
+        cd ./publish/${{ matrix.rid }}
+        tar -czvf ../../Jackett.Binaries.${{ matrix.rid }}.tar.gz .
+        
+    - name: Upload Release Asset
+      uses: softprops/action-gh-release@v1
+      with:
+        files: |
+          Jackett.Binaries.${{ matrix.rid }}${{ matrix.ext }}
+      env:
+        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
